@@ -2,7 +2,7 @@
   "name": "Remiendos Fáciles",
   "short_name": "Remiendos",
   "description": "Aprende a remendar, arreglar y reciclar tu ropa en casa, paso a paso.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#FFFBEB",
   "theme_color": "#D97706",
