@@ -1,12 +1,16 @@
-// Datos de todas las guías paso a paso
+// Datos de todas las guías paso a paso. El español es la versión de origen;
+// los textos en inglés y portugués están en guias-en.js y guias-pt.js, con los mismos id y el mismo orden.
+import en from "./guias-en";
+import pt from "./guias-pt";
 
-export const LEVELS = {
+
+const LEVELS_ES = {
   basico: { label: "Básico", color: "emerald", emoji: "🌱" },
   intermedio: { label: "Intermedio", color: "amber", emoji: "🪡" },
   avanzado: { label: "Avanzado", color: "rose", emoji: "✨" },
 };
 
-export const GUIDES = [
+const GUIDES_ES = [
   {
     id: "basta",
     title: "Hacer una basta",
@@ -259,7 +263,7 @@ export const GUIDES = [
   }
 ];
 
-export const LEARNING_PATHS = [
+const LEARNING_PATHS_ES = [
   {
     id: "principiante",
     title: "Ruta Principiante",
@@ -278,7 +282,7 @@ export const LEARNING_PATHS = [
   }
 ];
 
-export const TOOLS = [
+const TOOLS_ES = [
   { name: "Agujas de coser", description: "Vienen en diferentes grosores. Las más finas son para telas livianas, las más gruesas para telas pesadas como jeans. Ten al menos 3 tamaños.", icon: "🪡" },
   { name: "Hilos", description: "Necesitas hilo de coser común en colores básicos: negro, blanco, azul oscuro, gris y beige. Con esos cubres la mayoría de los arreglos.", icon: "🧵" },
   { name: "Tijeras", description: "Una tijera exclusiva para tela (no la uses con papel porque se desafila). Idealmente una grande para cortar y una chica para detalles.", icon: "✂️" },
@@ -291,20 +295,39 @@ export const TOOLS = [
   { name: "Retazos de tela", description: "Pedazos de tela que sobran. Guárdalos para parches, refuerzos y proyectos pequeños.", icon: "🧩" }
 ];
 
-export const RECYCLING_IDEAS = [
-  { title: "Bolsas de compras", description: "Corta rectángulos grandes de telas resistentes (jeans, chaquetas), cose los lados y agrega asas. Perfectas para ir a la feria.", source: "Jeans, chaquetas, faldas gruesas", difficulty: "Intermedio" },
-  { title: "Paños de cocina", description: "Las camisetas de algodón son excelentes para hacer paños absorbentes. Corta rectángulos de 30x40 cm y haz un dobladillo simple.", source: "Camisetas de algodón", difficulty: "Básico" },
-  { title: "Parches decorativos", description: "Recorta formas bonitas de telas estampadas para cubrir agujeros en otras prendas. Dale un toque personal a tu ropa.", source: "Cualquier tela con diseño", difficulty: "Básico" },
-  { title: "Fundas de cojín", description: "Con una camisa puedes hacer una funda con botones al frente. Corta la espalda y el frente y cose los bordes.", source: "Camisas, poleras grandes", difficulty: "Intermedio" },
-  { title: "Bolsillos extra", description: "Corta los bolsillos de jeans o chaquetas viejas y cóselos a otra prenda, un delantal o una bolsa.", source: "Jeans, chaquetas con bolsillos", difficulty: "Básico" },
-  { title: "Rodilleras", description: "Corta parches ovalados de tela gruesa y cóselos por dentro de pantalones en la zona de las rodillas para reforzarlos.", source: "Jeans, tela gruesa", difficulty: "Intermedio" },
-  { title: "Bolsitas para guardar cosas", description: "Pequeñas bolsas con cordón para guardar jabón, joyas, monedas o hierbas. Usa telas suaves y ligeras.", source: "Camisas, blusas, telas livianas", difficulty: "Intermedio" },
-  { title: "Trapos de limpieza", description: "Las camisetas viejas de algodón son los mejores trapos. No sueltan pelusa y absorben bien. Simplemente córtalas en pedazos.", source: "Camisetas, ropa interior de algodón", difficulty: "Básico" }
+const RECYCLING_IDEAS_ES = [
+  { title: "Bolsas de compras", description: "Corta rectángulos grandes de telas resistentes (jeans, chaquetas), cose los lados y agrega asas. Perfectas para ir a la feria.", source: "Jeans, chaquetas, faldas gruesas", difficulty: "intermedio" },
+  { title: "Paños de cocina", description: "Las camisetas de algodón son excelentes para hacer paños absorbentes. Corta rectángulos de 30x40 cm y haz un dobladillo simple.", source: "Camisetas de algodón", difficulty: "basico" },
+  { title: "Parches decorativos", description: "Recorta formas bonitas de telas estampadas para cubrir agujeros en otras prendas. Dale un toque personal a tu ropa.", source: "Cualquier tela con diseño", difficulty: "basico" },
+  { title: "Fundas de cojín", description: "Con una camisa puedes hacer una funda con botones al frente. Corta la espalda y el frente y cose los bordes.", source: "Camisas, poleras grandes", difficulty: "intermedio" },
+  { title: "Bolsillos extra", description: "Corta los bolsillos de jeans o chaquetas viejas y cóselos a otra prenda, un delantal o una bolsa.", source: "Jeans, chaquetas con bolsillos", difficulty: "basico" },
+  { title: "Rodilleras", description: "Corta parches ovalados de tela gruesa y cóselos por dentro de pantalones en la zona de las rodillas para reforzarlos.", source: "Jeans, tela gruesa", difficulty: "intermedio" },
+  { title: "Bolsitas para guardar cosas", description: "Pequeñas bolsas con cordón para guardar jabón, joyas, monedas o hierbas. Usa telas suaves y ligeras.", source: "Camisas, blusas, telas livianas", difficulty: "intermedio" },
+  { title: "Trapos de limpieza", description: "Las camisetas viejas de algodón son los mejores trapos. No sueltan pelusa y absorben bien. Simplemente córtalas en pedazos.", source: "Camisetas, ropa interior de algodón", difficulty: "basico" }
 ];
 
-export const SECURITY_TIPS = [
+const SECURITY_TIPS_ES = [
   { icon: "✂️", title: "Tijeras", tip: "Siempre corta alejando la tijera de tu cuerpo. Cuando las pases a otra persona, hazlo con las puntas hacia abajo o cerradas. Guárdalas fuera del alcance de niñas/os pequeños." },
   { icon: "🪡", title: "Agujas y alfileres", tip: "Trabaja en una superficie plana y con buena luz. Cuenta los alfileres antes y después de usarlos. Si cae una aguja al suelo, búscala de inmediato antes de pararte." },
   { icon: "🔥", title: "Plancha", tip: "Nunca dejes la plancha caliente sin vigilancia. Ponla siempre de pie o en su base. Desenchúfala al terminar y deja enfriar antes de guardar. Usa un paño húmedo para telas delicadas." },
   { icon: "💡", title: "Iluminación", tip: "Cose siempre con buena luz para evitar forzar la vista y tener mejor control de la aguja. Una lámpara de escritorio orientada a la tela hace una gran diferencia." }
 ];
+
+const mezclar = (base, tr) => base.map((x, i) => ({ ...x, ...tr[i] }));
+const versiones = { es: { LEVELS: LEVELS_ES, GUIDES: GUIDES_ES, LEARNING_PATHS: LEARNING_PATHS_ES, TOOLS: TOOLS_ES, RECYCLING_IDEAS: RECYCLING_IDEAS_ES, SECURITY_TIPS: SECURITY_TIPS_ES } };
+for (const [cod, tr] of Object.entries({ en, pt })) {
+  versiones[cod] = {
+    LEVELS: Object.fromEntries(Object.entries(LEVELS_ES).map(([k, v]) => [k, { ...v, label: tr.niveles[k] }])),
+    GUIDES: GUIDES_ES.map((g) => ({ ...g, ...tr.guias[g.id] })),
+    LEARNING_PATHS: LEARNING_PATHS_ES.map((r) => ({ ...r, ...tr.rutas[r.id] })),
+    TOOLS: mezclar(TOOLS_ES, tr.herramientas),
+    RECYCLING_IDEAS: mezclar(RECYCLING_IDEAS_ES, tr.reciclaje),
+    SECURITY_TIPS: mezclar(SECURITY_TIPS_ES, tr.seguridad),
+  };
+}
+
+// Se reemplazan al cambiar el idioma (los import de ES ven siempre el valor vigente).
+export let { LEVELS, GUIDES, LEARNING_PATHS, TOOLS, RECYCLING_IDEAS, SECURITY_TIPS } = versiones.es;
+export function usarGuiasEn(idioma) {
+  ({ LEVELS, GUIDES, LEARNING_PATHS, TOOLS, RECYCLING_IDEAS, SECURITY_TIPS } = versiones[idioma] || versiones.es);
+}

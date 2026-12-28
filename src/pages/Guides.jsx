@@ -1,176 +1,96 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Search, Heart, Clock, X } from "lucide-react";
+import { ChevronRight, Heart, Check, X } from "lucide-react";
 import { GUIDES, LEVELS, LEARNING_PATHS } from "@/lib/guides-data";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import { t } from "@/lib/i18n";
+import Nivel from "@/components/Nivel";
+import Emoji from "@/components/Emoji";
 
-const levelColors = {
-  basico: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  intermedio: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  avanzado: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300",
-};
-
-const DifficultyDots = ({ level }) => {
-  const map = { basico: 1, intermedio: 2, avanzado: 3 };
-  const n = map[level] || 1;
-  return (
-    <span className="flex gap-0.5 items-center">
-      {[1, 2, 3].map((i) => (
-        <span key={i} className={`w-1.5 h-1.5 rounded-full ${i <= n ? "bg-primary" : "bg-border"}`} />
-      ))}
-    </span>
-  );
-};
+// Sin tildes ni mayúsculas, para que un error de ortografía no impida encontrar la guía.
+const plano = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export default function Guides() {
-  const [filter, setFilter] = useState("todos");
-  const [search, setSearch] = useState("");
+  const [filtro, setFiltro] = useState("todos");
+  const [busca, setBusca] = useState("");
   const [completed] = useLocalStorage("remiendos-completed", []);
   const [favorites] = useLocalStorage("remiendos-favorites", []);
-
-  const filtered = GUIDES.filter((g) => {
-    const matchLevel = filter === "todos" || g.level === filter;
-    const q = search.toLowerCase();
-    const matchSearch = !q || g.title.toLowerCase().includes(q) || g.when.toLowerCase().includes(q);
-    return matchLevel && matchSearch;
+  const palabras = plano(busca).split(/\s+/).filter(Boolean);
+  const lista = GUIDES.filter((g) => {
+    const texto = plano([g.title, g.when, ...g.materials].join(" "));
+    return (filtro === "todos" || g.level === filtro) && palabras.every((p) => texto.includes(p));
   });
+  const filtrando = palabras.length > 0 || filtro !== "todos";
 
   return (
     <div className="space-y-6">
+      <div className="space-y-2">
+        <h1 className="font-heading text-2xl font-bold">{t("Guías paso a paso")}</h1>
+        <p>{t("Elige una guía y aprende a tu ritmo. Cada una tiene pasos numerados.")}</p>
+      </div>
+
       <div>
-        <h1 className="font-heading text-2xl font-bold text-foreground">Guías paso a paso</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Elige una guía y aprende a tu ritmo. Cada una te lleva de la mano.
-        </p>
+        <label htmlFor="buscar" className="block font-medium mb-1">{t("Buscar una guía")}</label>
+        <div className="flex gap-2">
+          <input id="buscar" type="text" inputMode="search" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} className="campo flex-1 min-w-0" />
+          {busca && <button type="button" onClick={() => setBusca("")} className="btn" aria-label={t("Limpiar búsqueda")}><X className="h-5 w-5" aria-hidden="true" /></button>}
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar técnica, material o guía..."
-          className="w-full pl-10 pr-10 py-3 rounded-2xl border border-input bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring shadow-sm"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label="Limpiar búsqueda"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+      <div role="group" aria-label={t("Filtrar por nivel")} className="flex flex-wrap gap-2">
+        {[["todos", t("Todas")], ...Object.entries(LEVELS).map(([k, v]) => [k, v.label])].map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)} className="btn">{l}</button>
+        ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
-        {[{ key: "todos", label: "Todas" }, ...Object.entries(LEVELS).map(([k, v]) => ({ key: k, label: `${v.emoji} ${v.label}` }))].map(
-          ({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setFilter(key)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors
-                ${filter === key
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-card text-foreground border border-border hover:bg-accent"
-                }`}
-            >
-              {label}
-            </button>
-          )
-        )}
-      </div>
+      <p role="status" className={filtrando ? "font-medium" : "sr-only"}>{filtrando ? t("Resultados: {n}", { n: lista.length }) : ""}</p>
 
-      {/* Learning Paths — only show when no search/filter active */}
-      {!search && filter === "todos" && (
-        <div>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Rutas de aprendizaje</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {LEARNING_PATHS.map((path) => {
-              const doneCount = path.guideIds.filter((id) => completed.includes(id)).length;
-              return (
-                <div key={path.id} className="rounded-2xl p-4 border border-border bg-card">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xl">{path.emoji}</span>
-                    <h3 className="font-semibold text-foreground text-sm">{path.title}</h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground mb-3 leading-relaxed">{path.description}</p>
-                  <div className="space-y-1">
-                    {path.guideIds.map((gid, idx) => {
-                      const g = GUIDES.find((x) => x.id === gid);
-                      if (!g) return null;
-                      return (
-                        <Link
-                          key={gid}
-                          to={`/guias/${gid}`}
-                          className="flex items-center gap-2 text-xs text-foreground/80 hover:text-primary transition-colors"
-                        >
-                          <span className={`w-4 h-4 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${completed.includes(gid) ? "bg-primary" : "bg-muted-foreground/40"}`}>
-                            {completed.includes(gid) ? "✓" : idx + 1}
-                          </span>
-                          {g.title}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">{doneCount}/{path.guideIds.length} completadas</p>
-                </div>
-              );
-            })}
+      <section aria-labelledby="todas" className="space-y-3">
+        <h2 id="todas" className="font-semibold text-lg">{t("Todas las guías")}</h2>
+        {lista.length === 0 && <p>{t("No hay guías con esa búsqueda. Prueba otra palabra o el filtro «Todas».")}</p>}
+        <ul className="space-y-3">
+          {lista.map((g) => (
+            <li key={g.id}>
+              <Link to={`/guias/${g.id}`} className="tarjeta flex items-center gap-4 hover:border-primary">
+                <span className="flex-1 min-w-0 space-y-2">
+                  <span className="block font-semibold text-lg">{g.title}</span>
+                  <Nivel level={g.level} time={g.time} />
+                  {(completed.includes(g.id) || favorites.includes(g.id)) && (
+                    <span className="flex flex-wrap gap-3 font-medium">
+                      {completed.includes(g.id) && <span className="flex items-center gap-1"><Check className="h-5 w-5 text-primary" aria-hidden="true" />{t("Completada")}</span>}
+                      {favorites.includes(g.id) && <span className="flex items-center gap-1"><Heart className="h-5 w-5 text-primary fill-current" aria-hidden="true" />{t("Favorita")}</span>}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {!filtrando && (
+        <section aria-labelledby="rutas" className="accesorio space-y-3">
+          <h2 id="rutas" className="font-semibold text-lg">{t("Rutas de aprendizaje")}</h2>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {LEARNING_PATHS.map((r) => (
+              <div key={r.id} className="tarjeta space-y-2">
+                <h3 className="font-semibold"><Emoji>{r.emoji} </Emoji>{r.title}</h3>
+                <p>{r.description}</p>
+                <ol>
+                  {r.guideIds.map((id, i) => (
+                    <li key={id}><Link to={`/guias/${id}`} className="flex items-center gap-2 min-h-[48px] underline underline-offset-4">
+                      <span aria-hidden="true" className="w-6 text-right font-bold">{i + 1}.</span>
+                      <span>{GUIDES.find((g) => g.id === id).title}{completed.includes(id) && ` (${t("completada")})`}</span>
+                    </Link></li>
+                  ))}
+                </ol>
+                <p className="text-muted-foreground">{t("{a} de {b} completadas", { a: r.guideIds.filter((id) => completed.includes(id)).length, b: r.guideIds.length })}</p>
+              </div>
+            ))}
           </div>
-        </div>
+        </section>
       )}
-
-      {/* List */}
-      <div>
-        {search || filter !== "todos" ? (
-          <p className="text-xs text-muted-foreground mb-3">{filtered.length} resultado{filtered.length !== 1 ? "s" : ""}</p>
-        ) : (
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Todas las guías</h2>
-        )}
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">No se encontraron guías con esa búsqueda.</p>
-          ) : (
-            filtered.map((guide) => {
-              const done = completed.includes(guide.id);
-              const isFav = favorites.includes(guide.id);
-              return (
-                <Link
-                  key={guide.id}
-                  to={`/guias/${guide.id}`}
-                  className="flex items-center gap-4 bg-card rounded-2xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow group"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${levelColors[guide.level]}`}>
-                        {LEVELS[guide.level].emoji} {LEVELS[guide.level].label}
-                      </span>
-                      {done && (
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary">
-                          ✓ Completada
-                        </span>
-                      )}
-                      {isFav && <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />}
-                    </div>
-                    <h3 className="font-medium text-foreground">{guide.title}</h3>
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Clock className="h-3 w-3" /> {guide.time}
-                      </span>
-                      <DifficultyDots level={guide.level} />
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground flex-shrink-0" />
-                </Link>
-              );
-            })
-          )}
-        </div>
-      </div>
     </div>
   );
 }

@@ -1,97 +1,42 @@
-import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 
-const STEPS = [
-  {
-    key: "level",
-    question: "¿Cuál es tu nivel de costura?",
-    emoji: "🧵",
-    options: [
-      { value: "nunca", label: "Nunca he cosido", desc: "Empezamos desde cero, sin apuro." },
-      { value: "basico", label: "Ya sé lo básico", desc: "Conozco la aguja y el hilo." },
-      { value: "experiencia", label: "Tengo experiencia", desc: "He cosido antes varias veces." },
-    ],
-  },
-  {
-    key: "goal",
-    question: "¿Qué quieres lograr?",
-    emoji: "🎯",
-    options: [
-      { value: "arreglar", label: "Arreglar mi ropa", desc: "Remendar, coser botones, costuras." },
-      { value: "reciclar", label: "Reciclar prendas", desc: "Transformar ropa vieja en algo nuevo." },
-      { value: "aprender", label: "Aprender a coser", desc: "Dominar la técnica paso a paso." },
-    ],
-  },
-  {
-    key: "time",
-    question: "¿Cuánto tiempo tienes para practicar?",
-    emoji: "⏱️",
-    options: [
-      { value: "poco", label: "10–15 min", desc: "Proyectos rápidos y concretos." },
-      { value: "medio", label: "30 min", desc: "Con calma y sin apuros." },
-      { value: "mucho", label: "Más de 30 min", desc: "Me puedo sentar a aprender bien." },
-    ],
-  },
+const PASOS = [
+  { key: "level", q: "¿Cuál es tu nivel de costura?", op: [["nunca", "Nunca he cosido", "Empiezas desde cero."], ["basico", "Ya sé lo básico", "Conoces la aguja y el hilo."], ["experiencia", "Tengo experiencia", "Has cosido varias veces."]] },
+  { key: "goal", q: "¿Qué quieres hacer?", op: [["arreglar", "Arreglar mi ropa", "Remendar, coser botones y costuras."], ["reciclar", "Reciclar prendas", "Transformar ropa vieja en algo nuevo."], ["aprender", "Aprender a coser", "Practicar las técnicas paso a paso."]] },
+  { key: "time", q: "¿Cuánto tiempo tienes para practicar?", op: [["poco", "10–15 minutos", "Guías cortas."], ["medio", "30 minutos", "Guías de duración media."], ["mucho", "Más de 30 minutos", "También guías largas."]] },
 ];
 
-export default function Onboarding({ onFinish }) {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({});
-
-  const current = STEPS[step];
-
-  const select = (value) => {
-    const next = { ...answers, [current.key]: value };
-    setAnswers(next);
-    if (step < STEPS.length - 1) {
-      setStep(step + 1);
-    } else {
-      onFinish(next);
-    }
+export default function Onboarding({ onFinish, onSkip }) {
+  const [paso, setPaso] = useState(0);
+  const [resp, setResp] = useState({});
+  const titulo = useRef(null);
+  const primera = useRef(true);
+  useEffect(() => { if (primera.current) primera.current = false; else titulo.current?.focus(); }, [paso]);
+  const actual = PASOS[paso];
+  const elegir = (v) => {
+    const sig = { ...resp, [actual.key]: v };
+    setResp(sig);
+    if (paso < PASOS.length - 1) setPaso(paso + 1); else onFinish(sig);
   };
-
   return (
-    <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
-        {/* Progress dots */}
-        <div className="flex justify-center gap-2">
-          {STEPS.map((_, i) => (
-            <div
-              key={i}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i === step ? "w-8 bg-primary" : i < step ? "w-2 bg-primary/50" : "w-2 bg-border"
-              }`}
-            />
-          ))}
-        </div>
-
-        <div className="text-center space-y-2">
-          <span className="text-5xl">{current.emoji}</span>
-          <h2 className="font-heading text-xl font-bold text-foreground">{current.question}</h2>
-        </div>
-
-        <div className="space-y-3">
-          {current.options.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => select(opt.value)}
-              className="w-full text-left bg-card border border-border rounded-2xl p-4 hover:border-primary hover:shadow-md transition-all group"
-            >
-              <p className="font-semibold text-foreground group-hover:text-primary">{opt.label}</p>
-              <p className="text-sm text-muted-foreground mt-0.5">{opt.desc}</p>
-            </button>
-          ))}
-        </div>
-
-        <p className="text-center text-xs text-muted-foreground">
-          Puedes ajustar tu ruta cuando quieras desde el inicio.
-        </p>
-
-        {step > 0 && (
-          <button onClick={() => setStep(step - 1)} className="w-full text-center text-sm text-muted-foreground hover:text-foreground">
-            ← Volver
+    <div className="max-w-md mx-auto space-y-6">
+      <p>{t("Son 3 preguntas para sugerirte guías. Al elegir una respuesta, pasas a la siguiente. Puedes cambiarlas después.")}</p>
+      <div>
+        <p className="font-medium text-muted-foreground">{t("Pregunta {a} de {b}", { a: paso + 1, b: PASOS.length })}</p>
+        <h1 ref={titulo} tabIndex={-1} className="font-heading text-2xl font-bold outline-none">{t(actual.q)}</h1>
+      </div>
+      <div className="space-y-3">
+        {actual.op.map(([v, l, d]) => (
+          <button key={v} type="button" onClick={() => elegir(v)} className="tarjeta w-full text-left border-2 hover:border-primary min-h-[64px]">
+            <span className="block font-semibold">{t(l)}</span>
+            <span className="block text-muted-foreground">{t(d)}</span>
           </button>
-        )}
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {paso > 0 && <button type="button" className="btn" onClick={() => setPaso(paso - 1)}>{t("Volver a la pregunta anterior")}</button>}
+        <button type="button" className="btn" onClick={onSkip}>{t("Saltar las preguntas")}</button>
       </div>
     </div>
   );

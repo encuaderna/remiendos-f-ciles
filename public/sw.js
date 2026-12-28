@@ -1,4 +1,4 @@
-const CACHE_NAME = 'remiendos-faciles-v1';
+const CACHE_NAME = 'remiendos-faciles-v2';
 
 // Install: cache app shell
 self.addEventListener('install', (event) => {
@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
 
 // Fetch: network-first with cache fallback
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith(
     fetch(event.request)
@@ -33,6 +33,6 @@ self.addEventListener('fetch', (event) => {
         });
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreVary: true }))
   );
 });

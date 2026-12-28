@@ -12,19 +12,19 @@
     --card-foreground: 100 37% 14%;
     --popover: 0 0% 96%;
     --popover-foreground: 100 37% 14%;
-    --primary: 103 29% 31%;         /* #5F8D4E oscurecido: contraste AA */
+    --primary: 103 32% 25%;         /* #5F8D4E oscurecido: contraste AA */
     --primary-foreground: 0 0% 100%;
     --secondary: 80 33% 96%;        /* #E8EED8 */
     --secondary-foreground: 100 37% 14%;
     --muted: 30 10% 66%;            /* #B0A695 toned */
-    --muted-foreground: 100 12% 30%;
+    --muted-foreground: 100 14% 24%;
     --accent: 80 33% 90%;
     --accent-foreground: 100 37% 14%;
-    --destructive: 0 72% 42%;
+    --destructive: 0 75% 30%;
     --destructive-foreground: 0 0% 98%;
-    --border: 80 20% 82%;
-    --input: 80 20% 82%;
-    --ring: 103 29% 31%;
+    --border: 90 12% 46%;
+    --input: 90 12% 46%;
+    --ring: 103 32% 25%;
     --chart-1: 103 24% 43%;
     --chart-2: 100 37% 25%;
     --chart-3: 30 10% 66%;
@@ -52,18 +52,18 @@
     --card-foreground: 80 33% 92%;
     --popover: 100 37% 12%;
     --popover-foreground: 80 33% 92%;
-    --primary: 103 30% 62%;         /* lighter #5F8D4E for dark */
+    --primary: 103 38% 72%;         /* lighter #5F8D4E for dark */
     --primary-foreground: 100 37% 9%;
     --secondary: 100 37% 16%;
     --secondary-foreground: 80 33% 92%;
     --muted: 100 37% 16%;
-    --muted-foreground: 80 15% 70%;
+    --muted-foreground: 80 18% 80%;
     --accent: 100 37% 16%;
     --accent-foreground: 80 33% 92%;
-    --destructive: 0 70% 68%;
+    --destructive: 0 85% 82%;
     --destructive-foreground: 0 0% 8%;
-    --border: 100 37% 20%;
-    --input: 100 37% 20%;
+    --border: 95 14% 48%;
+    --input: 95 14% 48%;
     --ring: 103 24% 52%;
     --chart-1: 103 24% 52%;
     --chart-2: 80 33% 60%;
@@ -92,20 +92,53 @@
   }
 }
 
-/* Lectura: letra, interlineado y contraste elegidos por la persona */
+/* Piezas comunes: objetivos de 48 px, bordes visibles, sin animaciones */
+@layer components {
+  .btn { @apply inline-flex items-center gap-2 min-h-[48px] min-w-[48px] px-4 py-2 rounded-xl border-2 border-border bg-card text-foreground font-medium text-left; }
+  .btn:hover:not(:disabled) { @apply border-primary; }
+  .btn[aria-pressed="true"] { @apply border-primary bg-primary text-primary-foreground font-bold; }
+  .btn.primario { @apply border-primary bg-primary text-primary-foreground font-bold; }
+  .btn:disabled { @apply border-dashed cursor-not-allowed text-muted-foreground; }
+  .tarjeta { @apply bg-card text-foreground rounded-2xl p-4 border border-border shadow-sm; }
+  .campo { @apply block w-full min-h-[48px] rounded-xl border-2 border-input bg-background text-foreground p-3 font-normal; }
+  .campo::placeholder { @apply text-muted-foreground opacity-100; }
+  .saltar { @apply absolute left-2 -top-24 z-[60] bg-card text-foreground border-2 border-primary rounded-xl px-4 py-3 font-bold; }
+  .saltar:focus { @apply top-2; }
+}
+html { scroll-padding: 1rem 0 7rem; }
+body { line-height: 1.6; overflow-wrap: break-word; }
+*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* Lectura elegida por la persona */
 html[data-fuente="dislexia"] body, html[data-fuente="dislexia"] body * { font-family: 'OpenDyslexic', sans-serif !important; }
 html[data-fuente="sistema"] body, html[data-fuente="sistema"] body * { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
-html[data-interlinea="amplia"] body * { line-height: 1.95 !important; }
+html[data-interlinea="amplia"] body * { line-height: 1.9 !important; letter-spacing: .035em; word-spacing: .12em; }
+html[data-interlinea="amplia"] body nav * { letter-spacing: 0; line-height: 1.4 !important; }
+html[data-enfoque="si"] .accesorio { display: none; }
+html[data-calma="si"] .decorativo { display: none; }
+html[data-calma="si"] * { box-shadow: none !important; }
+
+/* Contraste suave: menos brillo entre fondo y texto, siempre sobre 7:1 */
+html[data-contraste="suave"] {
+  --background: 60 14% 90%; --foreground: 100 15% 18%; --card: 60 14% 93%; --card-foreground: 100 15% 18%;
+  --primary: 103 18% 24%; --muted-foreground: 100 8% 24%; --border: 90 8% 48%; --input: 90 8% 48%;
+}
+html.dark[data-contraste="suave"] {
+  --background: 100 10% 13%; --foreground: 80 14% 84%; --card: 100 10% 16%; --card-foreground: 80 14% 84%;
+  --primary: 103 20% 74%; --muted-foreground: 80 10% 78%; --border: 95 8% 50%; --input: 95 8% 50%;
+}
 html[data-contraste="alto"] {
   --background: 0 0% 100%; --foreground: 0 0% 0%; --card: 0 0% 100%; --card-foreground: 0 0% 0%;
-  --popover: 0 0% 100%; --popover-foreground: 0 0% 0%; --muted-foreground: 0 0% 15%; --border: 0 0% 25%; --input: 0 0% 25%;
+  --primary: 120 60% 14%; --muted-foreground: 0 0% 10%; --border: 0 0% 15%; --input: 0 0% 15%; --destructive: 0 100% 25%;
 }
 html.dark[data-contraste="alto"] {
   --background: 0 0% 0%; --foreground: 0 0% 100%; --card: 0 0% 4%; --card-foreground: 0 0% 100%;
-  --popover: 0 0% 4%; --popover-foreground: 0 0% 100%; --muted-foreground: 0 0% 88%; --border: 0 0% 70%; --input: 0 0% 70%;
+  --primary: 100 70% 80%; --primary-foreground: 0 0% 0%; --muted-foreground: 0 0% 92%; --border: 0 0% 80%; --input: 0 0% 80%; --destructive: 0 100% 85%;
 }
-*:focus-visible { outline: 3px solid #1F5FA8; outline-offset: 2px; }
-.dark *:focus-visible { outline-color: #8FBFFF; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
+
+/* Foco del teclado siempre visible */
+*:focus-visible { outline: 3px solid #0B4A94; outline-offset: 2px; }
+.dark *:focus-visible { outline-color: #A9D0FF; }
+html[data-foco="si"] *:focus-visible { outline: 5px solid hsl(var(--foreground)); outline-offset: 3px; }
+h1[tabindex="-1"]:focus, main:focus, .outline-none:focus { outline: none; }
+@media (forced-colors: active) { .btn[aria-pressed="true"] { outline: 3px solid Highlight; } }

@@ -15,8 +15,10 @@ import Recycling from '@/pages/Recycling';
 import Progress from '@/pages/Progress';
 import Inspiration from '@/pages/Inspiration';
 import Settings from '@/pages/Settings';
+import { useLectura } from '@/lib/lectura';
 
 const AuthenticatedApp = () => {
+  useLectura(); // al cambiar idioma o ajustes se vuelve a dibujar toda la app
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {

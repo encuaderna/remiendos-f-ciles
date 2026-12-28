@@ -1,66 +1,55 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import BottomNav from "@/components/BottomNav";
 import SideNav from "@/components/SideNav";
 import MobileHeader from "@/components/MobileHeader";
-import { useLocalStorage } from "@/lib/useLocalStorage";
-
-const pageVariants = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.2, ease: "easeOut" } },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.15, ease: "easeIn" } },
-};
+import { useTema } from "@/lib/tema";
+import { useLectura, cambiarLectura, idioma, nombreApp } from "@/lib/lectura";
+import { detener } from "@/lib/voz";
+import { t } from "@/lib/i18n";
 
 export default function AppLayout() {
-  const [darkPref, setDarkPref] = useLocalStorage("remiendos-dark", "system");
-  const location = useLocation();
+  const { dark, setDark } = useTema();
+  const { enfoque } = useLectura();
+  const { pathname } = useLocation();
+  const main = useRef(null);
+  const primera = useRef(true);
+  const lang = idioma();
 
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+
+  // Título de la pestaña según la página y el idioma
   useEffect(() => {
-    if (darkPref === "system") {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      const apply = (e) => document.documentElement.classList.toggle("dark", e.matches);
-      apply(mq);
-      mq.addEventListener("change", apply);
-      return () => mq.removeEventListener("change", apply);
-    } else {
-      document.documentElement.classList.toggle("dark", darkPref === "dark");
-    }
-  }, [darkPref]);
+    const h1 = main.current?.querySelector("h1")?.textContent;
+    document.title = h1 && h1 !== nombreApp() ? `${h1} · ${nombreApp()}` : nombreApp();
+  }, [pathname, lang]);
 
-  // Legacy boolean support
-  const isDark = darkPref === "dark" || (darkPref === true);
-  const setDark = (val) => {
-    if (typeof val === "function") {
-      setDarkPref((prev) => {
-        const prevBool = prev === "dark" || prev === true;
-        return val(prevBool) ? "dark" : "light";
-      });
-    } else {
-      setDarkPref(val ? "dark" : "light");
-    }
-  };
+  // Al cambiar de página se detiene la voz y el lector de pantalla parte desde el título
+  useEffect(() => {
+    detener();
+    if (primera.current) { primera.current = false; return; }
+    const h1 = main.current?.querySelector("h1");
+    if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+  }, [pathname]);
+  useEffect(() => { detener(); }, [lang]);
 
   return (
-    <div className="min-h-screen bg-background transition-colors">
-      <SideNav dark={isDark} setDark={setDark} />
-      <MobileHeader dark={isDark} setDark={setDark} />
-      <main className="md:ml-56 lg:ml-64 pb-24 md:pb-8">
+    <div className="min-h-screen bg-background">
+      <a href="#contenido" className="saltar" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>{t("Saltar al contenido")}</a>
+      {!enfoque && <SideNav dark={dark} setDark={setDark} />}
+      <MobileHeader dark={dark} setDark={setDark} siempre={enfoque} />
+      <main ref={main} id="contenido" tabIndex={-1} className={`outline-none ${enfoque ? "pb-8" : "md:ml-64 pb-40 md:pb-8"}`}>
         <div className="max-w-3xl mx-auto px-4 py-6 md:py-10">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={location.pathname}
-              variants={pageVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          {enfoque && (
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-6 rounded-xl border-2 border-primary p-3">
+              <p className="font-medium">{t("Modo enfoque activo")}</p>
+              <button type="button" className="btn" onClick={() => cambiarLectura("enfoque", false)}>{t("Salir del enfoque")}</button>
+            </div>
+          )}
+          <Outlet />
         </div>
       </main>
-      <BottomNav />
+      {!enfoque && <BottomNav />}
     </div>
   );
 }

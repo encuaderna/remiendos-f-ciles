@@ -1,281 +1,99 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Check, AlertTriangle, Lightbulb, Package, Share2, Copy, CheckCheck, Heart, Clock, Star } from "lucide-react";
-import { GUIDES, LEVELS } from "@/lib/guides-data";
+import { ArrowLeft, Check, AlertTriangle, Lightbulb, Package, Share2, Heart } from "lucide-react";
+import { GUIDES } from "@/lib/guides-data";
 import { useLocalStorage } from "@/lib/useLocalStorage";
-import { Button } from "@/components/ui/button";
-import CompletionModal from "@/components/CompletionModal";
+import { nombreApp } from "@/lib/lectura";
+import { t } from "@/lib/i18n";
 import PhotoGallery from "@/components/PhotoGallery";
+import Pasos from "@/components/Pasos";
+import Nivel from "@/components/Nivel";
+import Escuchar from "@/components/Escuchar";
 
-const levelColors = {
-  basico: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  intermedio: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  avanzado: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300",
-};
-
-const DifficultyStars = ({ difficulty }) => (
-  <span className="flex gap-0.5">
-    {[1, 2, 3].map((i) => (
-      <Star key={i} className={`h-3.5 w-3.5 ${i <= difficulty ? "text-amber-500 fill-amber-500" : "text-zinc-300 dark:text-zinc-600"}`} />
-    ))}
-  </span>
-);
+function Lista({ titulo, Icon, items, id }) {
+  return (
+    <section aria-labelledby={id} className="tarjeta space-y-3">
+      <h2 id={id} className="flex items-center gap-2 font-semibold text-lg"><Icon className="h-6 w-6 text-primary" aria-hidden="true" /> {titulo}</h2>
+      <ul className="list-disc pl-6 space-y-2 max-w-prose">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <Escuchar id={id} que={titulo} partes={items} />
+    </section>
+  );
+}
 
 export default function GuideDetail() {
   const { id } = useParams();
   const guide = GUIDES.find((g) => g.id === id);
   const [completed, setCompleted] = useLocalStorage("remiendos-completed", []);
   const [favorites, setFavorites] = useLocalStorage("remiendos-favorites", []);
-  const [lastVisited, setLastVisited] = useLocalStorage("remiendos-last-visited", null);
-  const [showShareMenu, setShowShareMenu] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [showModal, setShowModal] = useState(false);
+  const [, setLast] = useLocalStorage("remiendos-last-visited", null);
+  const [aviso, setAviso] = useState("");
+  const [avisoLink, setAvisoLink] = useState("");
 
-  // Track last visited
-  useEffect(() => {
-    if (guide) setLastVisited(guide.id);
-  }, [id]);
+  useEffect(() => { if (guide) setLast(guide.id); setAviso(""); setAvisoLink(""); }, [id]);
 
-  if (!guide) {
-    return (
-      <div className="text-center py-16 space-y-4">
-        <p className="text-muted-foreground">Guía no encontrada</p>
-        <Link to="/guias" className="text-amber-700 dark:text-amber-400 underline">Volver a guías</Link>
-      </div>
-    );
-  }
+  if (!guide) return (
+    <div className="space-y-4"><h1 className="font-heading text-2xl font-bold">{t("Guía no encontrada")}</h1><Link to="/guias" className="btn">{t("Volver a las guías")}</Link></div>
+  );
 
-  const isDone = completed.includes(guide.id);
-  const isFav = favorites.includes(guide.id);
+  const hecha = completed.includes(guide.id);
+  const fav = favorites.includes(guide.id);
+  const alternar = (set) => set((p) => (p.includes(guide.id) ? p.filter((x) => x !== guide.id) : [...p, guide.id]));
 
-  const toggleDone = () => {
-    const wasNotDone = !isDone;
-    setCompleted((prev) =>
-      prev.includes(guide.id) ? prev.filter((x) => x !== guide.id) : [...prev, guide.id]
-    );
-    if (wasNotDone) setShowModal(true);
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setAvisoLink(t("Enlace copiado")); }
+    catch { setAvisoLink(t("No se pudo copiar. Copia la dirección desde el navegador.")); }
   };
-
-  const toggleFav = () => {
-    setFavorites((prev) =>
-      prev.includes(guide.id) ? prev.filter((x) => x !== guide.id) : [...prev, guide.id]
-    );
+  const compartir = async () => {
+    const texto = hecha ? t("Aprendí a hacer esto con {app}: {x}", { app: nombreApp(), x: guide.title }) : `${guide.title} · ${nombreApp()}`;
+    try { await navigator.share({ title: guide.title, text: texto, url: window.location.href }); } catch { /* la persona canceló */ }
   };
-
-  const shareUrl = window.location.href;
-  const shareText = `🧵 Aprendí a "${guide.title}" con Remiendos Fáciles. ¡Dale una segunda vida a tu ropa!`;
-
-  const handleShare = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: guide.title, text: shareText, url: shareUrl });
-      } else {
-        setShowShareMenu((v) => !v);
-      }
-    } catch (e) {
-      // User cancelled — no action needed
-    }
-  };
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => { setCopied(false); setShowShareMenu(false); }, 2000);
-    } catch (e) {
-      setShowShareMenu(false);
-    }
-  };
-
-  const easierGuide = guide.easier ? GUIDES.find((g) => g.id === guide.easier) : null;
-  const nextGuide = guide.next ? GUIDES.find((g) => g.id === guide.next) : null;
+  const antes = GUIDES.find((g) => g.id === guide.easier);
+  const despues = GUIDES.find((g) => g.id === guide.next);
 
   return (
     <div className="space-y-6">
-      {showModal && <CompletionModal guide={guide} onClose={() => setShowModal(false)} />}
+      <Link to="/guias" className="btn"><ArrowLeft className="h-5 w-5" aria-hidden="true" /> {t("Volver a las guías")}</Link>
+      <div className="space-y-3">
+        <h1 className="font-heading text-2xl md:text-3xl font-bold">{guide.title}</h1>
+        <Nivel level={guide.level} time={guide.time} />
+      </div>
 
-      {/* Top nav */}
-      <div className="flex items-center justify-between">
-        <Link to="/guias" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-zinc-700 dark:hover:text-zinc-200">
-          <ArrowLeft className="h-4 w-4" /> Volver a guías
-        </Link>
+      <section aria-labelledby="cuando" className="tarjeta space-y-2">
+        <h2 id="cuando" className="font-semibold text-lg">{t("¿Cuándo usar esta técnica?")}</h2>
+        <p className="max-w-prose">{guide.when}</p>
+        <Escuchar id="cuando" que={t("¿Cuándo usar esta técnica?")} partes={guide.when} />
+      </section>
 
-        <div className="flex items-center gap-3">
-          {/* Favorite */}
-          <button
-            onClick={toggleFav}
-            className={`transition-colors ${isFav ? "text-rose-500" : "text-zinc-400 hover:text-rose-400"}`}
-            aria-label={isFav ? "Quitar de favoritas" : "Agregar a favoritas"}
-          >
-            <Heart className={`h-5 w-5 ${isFav ? "fill-rose-500" : ""}`} />
-          </button>
+      <Lista id="materiales" titulo={t("Materiales necesarios")} Icon={Package} items={guide.materials} />
+      <Pasos key={guide.id} guide={guide} />
+      <Lista id="errores" titulo={t("Errores comunes")} Icon={AlertTriangle} items={guide.mistakes} />
+      <Lista id="consejos" titulo={t("Consejos útiles")} Icon={Lightbulb} items={guide.tips} />
 
-          {/* Share */}
-          <div className="relative">
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
-            >
-              <Share2 className="h-4 w-4" /> Compartir
-            </button>
-            {showShareMenu && (
-              <div className="absolute right-0 top-8 z-50 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg p-2 w-48 space-y-1">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`}
-                  target="_blank" rel="noopener noreferrer"
-                  onClick={() => setShowShareMenu(false)}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
-                >
-                  <span>💬</span> WhatsApp
-                </a>
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
-                  target="_blank" rel="noopener noreferrer"
-                  onClick={() => setShowShareMenu(false)}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
-                >
-                  <span>𝕏</span> Twitter / X
-                </a>
-                <button
-                  onClick={copyLink}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
-                >
-                  {copied ? <CheckCheck className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-                  {copied ? 'Link copiado' : 'Copiar link'}
-                </button>
-              </div>
-            )}
+      <div className="space-y-2">
+        <button type="button" className={`btn w-full justify-center text-lg ${hecha ? "" : "primario"}`}
+          onClick={() => { alternar(setCompleted); setAviso(hecha ? "" : t("Guía completada. Quedó guardada en tu progreso.")); }}>
+          <Check className="h-6 w-6" aria-hidden="true" /> {t(hecha ? "Quitar la marca de completada" : "Marcar como completada")}
+        </button>
+        <p role="status" className="font-medium">{aviso}</p>
+      </div>
+
+      <div className="accesorio space-y-6">
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn" aria-pressed={fav} onClick={() => alternar(setFavorites)}><Heart className={`h-5 w-5 ${fav ? "fill-current" : ""}`} aria-hidden="true" /> {t(fav ? "En favoritas" : "Agregar a favoritas")}</button>
+            {navigator.share && <button type="button" className="btn" onClick={compartir}><Share2 className="h-5 w-5" aria-hidden="true" /> {t("Compartir")}</button>}
+            <button type="button" className="btn" onClick={copiar}>{t("Copiar enlace")}</button>
           </div>
+          <p role="status">{avisoLink}</p>
         </div>
+        <PhotoGallery key={guide.id} guideId={guide.id} />
+        {[[antes, "Si te resultó difícil, prueba antes:"], [despues, "Para seguir aprendiendo:"]].map(([g, txt]) => g && (
+          <div key={txt} className="tarjeta">
+            <p>{t(txt)}</p>
+            <Link to={`/guias/${g.id}`} className="flex items-center min-h-[48px] font-semibold underline underline-offset-4">{g.title} ({g.time})</Link>
+          </div>
+        ))}
       </div>
-
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 flex-wrap mb-2">
-          <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${levelColors[guide.level]}`}>
-            {LEVELS[guide.level].emoji} {LEVELS[guide.level].label}
-          </span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="h-3.5 w-3.5" /> {guide.time}
-          </span>
-          <DifficultyStars difficulty={guide.difficulty} />
-        </div>
-        <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-zinc-100">{guide.title}</h1>
-      </div>
-
-      {/* When */}
-      <div className="bg-primary/5 rounded-2xl p-4 border border-primary/20">
-        <p className="text-sm font-semibold text-foreground mb-1">¿Cuándo usar esta técnica?</p>
-        <p className="text-sm text-muted-foreground leading-relaxed">{guide.when}</p>
-      </div>
-
-      {/* Materials */}
-      <div className="bg-card rounded-2xl p-5 border border-border shadow-sm">
-        <h2 className="flex items-center gap-2 font-semibold text-foreground mb-3">
-          <Package className="h-5 w-5 text-muted-foreground" /> Materiales necesarios
-        </h2>
-        <ul className="space-y-1.5">
-          {guide.materials.map((m, i) => (
-            <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-              <span className="text-primary mt-0.5">•</span> {m}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Steps */}
-      <div className="bg-card rounded-2xl p-5 border border-border shadow-sm">
-        <h2 className="font-semibold text-foreground mb-4">Paso a paso</h2>
-        <ol className="space-y-4">
-          {guide.steps.map((step, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-sm font-bold">
-                {i + 1}
-              </span>
-              <p className="text-sm text-foreground/80 leading-relaxed pt-0.5">{step}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* Mistakes */}
-      <div className="bg-card rounded-2xl p-5 border border-border shadow-sm">
-        <h2 className="flex items-center gap-2 font-semibold text-foreground mb-3">
-          <AlertTriangle className="h-5 w-5 text-destructive" /> Errores comunes
-        </h2>
-        <ul className="space-y-2">
-          {guide.mistakes.map((m, i) => (
-            <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-              <span className="text-destructive mt-0.5">✗</span>
-              <span className="leading-relaxed">{m}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Tips */}
-      <div className="bg-card rounded-2xl p-5 border border-border shadow-sm">
-        <h2 className="flex items-center gap-2 font-semibold text-foreground mb-3">
-          <Lightbulb className="h-5 w-5 text-primary" /> Consejos útiles
-        </h2>
-        <ul className="space-y-2">
-          {guide.tips.map((t, i) => (
-            <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-              <span className="text-primary mt-0.5">💡</span>
-              <span className="leading-relaxed">{t}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Photo gallery */}
-      <PhotoGallery key={guide.id} guideId={guide.id} />
-
-      {/* Mark complete */}
-      <Button
-        onClick={toggleDone}
-        className={`w-full py-6 text-base rounded-2xl font-semibold transition-colors ${
-          isDone
-            ? "bg-primary/70 hover:bg-primary/60 text-primary-foreground"
-            : "bg-primary hover:bg-primary/90 text-primary-foreground"
-        }`}
-      >
-        {isDone ? (
-          <span className="flex items-center gap-2"><Check className="h-5 w-5" /> ¡Completada! Toca para desmarcar</span>
-        ) : (
-          "Marcar como completada ✓"
-        )}
-      </Button>
-
-      {/* Contextual navigation */}
-      {(easierGuide || nextGuide) && (
-        <div className="space-y-3">
-          {easierGuide && (
-            <div className="bg-card rounded-2xl p-4 border border-border">
-              <p className="text-xs text-muted-foreground mb-2">Si te resultó difícil, prueba antes:</p>
-              <Link
-                to={`/guias/${easierGuide.id}`}
-                className="flex items-center justify-between text-sm font-medium text-foreground hover:text-primary group"
-              >
-                <span>← {easierGuide.title}</span>
-                <span className="text-xs text-muted-foreground">{easierGuide.time}</span>
-              </Link>
-            </div>
-          )}
-          {nextGuide && (
-            <div className="bg-primary/5 rounded-2xl p-4 border border-primary/20">
-              <p className="text-xs text-primary mb-2">¿Lista para más? Continúa con:</p>
-              <Link
-                to={`/guias/${nextGuide.id}`}
-                className="flex items-center justify-between text-sm font-medium text-foreground hover:text-primary group"
-              >
-                <span>{nextGuide.title} →</span>
-                <span className="text-xs text-muted-foreground">{nextGuide.time}</span>
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

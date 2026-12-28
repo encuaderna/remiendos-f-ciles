@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 
+const AVISO = "remiendos:guardado";
+
 function readFromStorage(key, initialValue) {
   try {
     const item = window.localStorage.getItem(key);
     if (item === null) return initialValue;
     const parsed = JSON.parse(item);
-    // Type guard: if initialValue is array, ensure we return an array
     if (Array.isArray(initialValue) && !Array.isArray(parsed)) return initialValue;
     return parsed;
   } catch {
@@ -13,28 +14,28 @@ function readFromStorage(key, initialValue) {
   }
 }
 
+// Avisa a toda la app que cambió una clave (o todas, si no se indica cuál).
+export const avisarCambio = (key) => window.dispatchEvent(new CustomEvent(AVISO, { detail: key }));
+
 export function useLocalStorage(key, initialValue) {
   const [storedValue, setStoredValue] = useState(() => readFromStorage(key, initialValue));
 
-  // Sync across browser tabs
   useEffect(() => {
-    const handler = (e) => {
-      if (e.key === key) {
-        setStoredValue(readFromStorage(key, initialValue));
-      }
-    };
-    window.addEventListener("storage", handler);
-    return () => window.removeEventListener("storage", handler);
+    const leer = () => setStoredValue(readFromStorage(key, initialValue));
+    const otraPestana = (e) => { if (e.key === key || e.key === null) leer(); };
+    const mismaPestana = (e) => { if (!e.detail || e.detail === key) leer(); };
+    window.addEventListener("storage", otraPestana);
+    window.addEventListener(AVISO, mismaPestana);
+    return () => { window.removeEventListener("storage", otraPestana); window.removeEventListener(AVISO, mismaPestana); };
   }, [key]);
 
   const setValue = useCallback((value) => {
-    setStoredValue((prev) => {
-      const newValue = typeof value === "function" ? value(prev) : value;
-      try {
-        window.localStorage.setItem(key, JSON.stringify(newValue));
-      } catch { /* storage full */ }
-      return newValue;
-    });
+    const newValue = typeof value === "function" ? value(readFromStorage(key, initialValue)) : value;
+    setStoredValue(newValue);
+    try {
+      window.localStorage.setItem(key, JSON.stringify(newValue));
+      avisarCambio(key);
+    } catch { /* sin espacio: vale solo para esta visita */ }
   }, [key]);
 
   return [storedValue, setValue];

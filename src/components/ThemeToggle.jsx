@@ -1,17 +1,11 @@
 import React from "react";
 import { Sun, Moon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 
 export default function ThemeToggle({ dark, setDark }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setDark((d) => !d)}
-      className="rounded-full"
-      aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-    >
-      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-    </Button>
+    <button type="button" className="btn !px-3" onClick={() => setDark(!dark)} aria-label={t(dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro")}>
+      {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
+    </button>
   );
 }

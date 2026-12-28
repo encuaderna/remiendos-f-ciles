@@ -3,6 +3,8 @@ module.exports = {
     darkMode: ["class"],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
+  	// Tamaño mínimo de 14 px y texto corriente de 16 px
+  	fontSize: { xs: ['.875rem','1.3'], sm: ['.9375rem','1.5'], base: ['1rem','1.6'], lg: ['1.1875rem','1.5'], xl: ['1.3125rem','1.6'], '2xl': ['1.625rem','1.3'], '3xl': ['2rem','1.25'], '5xl': ['3rem','1.1'], '7xl': ['4.5rem','1'] },
   	extend: {
   		borderRadius: {
   			lg: 'var(--radius)',

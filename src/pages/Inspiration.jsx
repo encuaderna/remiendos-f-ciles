@@ -1,271 +1,97 @@
 import React, { useRef, useState } from "react";
-import { Sparkles, Plus, X, ZoomIn, Pencil, Check } from "lucide-react";
+import { Plus } from "lucide-react";
+import { reducirFoto, leerLista, guardarLista } from "@/lib/fotos";
+import { t, fecha } from "@/lib/i18n";
+import Ventana from "@/components/Ventana";
+import Borrar from "@/components/Borrar";
 
-const TAGS = ["Transformar", "Parche", "Teñir", "Recortar", "Remendar", "Otro"];
-
-function loadIdeas() {
-  try { return JSON.parse(localStorage.getItem("remiendos-inspiration")) || []; }
-  catch { return []; }
-}
-function saveIdeas(ideas) {
-  try { localStorage.setItem("remiendos-inspiration", JSON.stringify(ideas)); }
-  catch { /* quota */ }
-}
-
-function compressImage(file, maxWidth = 1000, quality = 0.72) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const scale = Math.min(1, maxWidth / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", quality));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
-    img.src = url;
-  });
-}
+const CLAVE = "remiendos-inspiration";
+const TAGS = ["Transformar", "Parche", "Teñir", "Recortar", "Remendar", "Otro"]; // se guardan en español y se muestran traducidas
 
 export default function Inspiration() {
-  const [ideas, setIdeas] = useState(loadIdeas);
-  const [showForm, setShowForm] = useState(false);
-  const [lightbox, setLightbox] = useState(null);
-  const [editingId, setEditingId] = useState(null);
-  const [editText, setEditText] = useState("");
-  const inputRef = useRef(null);
-
-  const [formNote, setFormNote] = useState("");
-  const [formTag, setFormTag] = useState("");
-  const [formImage, setFormImage] = useState(null);
-
-  const persist = (next) => { setIdeas(next); saveIdeas(next); };
-
-  const handleImageSelect = async (e) => {
-    const file = e.target.files[0];
-    if (!file || !file.type.startsWith("image/")) return;
-    const dataUrl = await compressImage(file);
-    if (dataUrl) setFormImage(dataUrl);
-    e.target.value = "";
+  const [ideas, setIdeas] = useState(() => leerLista(CLAVE));
+  const [form, setForm] = useState(null); // { id?, note, tag, image }
+  const [grande, setGrande] = useState(null);
+  const [aviso, setAviso] = useState("");
+  const input = useRef(null);
+  const nueva = useRef(null);
+  const guardar = (v) => {
+    if (!guardarLista(CLAVE, v)) { setAviso(t("No hay espacio para guardar esta foto. Borra otras fotos e inténtalo de nuevo.")); return false; }
+    setIdeas(v); setAviso(""); return true;
   };
-
-  const handleAdd = () => {
-    if (!formNote.trim() && !formImage) return;
-    const newIdea = {
-      id: Date.now(),
-      note: formNote.trim(),
-      tag: formTag,
-      image: formImage,
-      date: new Date().toLocaleDateString("es-CL"),
-    };
-    persist([newIdea, ...ideas]);
-    setFormNote("");
-    setFormTag("");
-    setFormImage(null);
-    setShowForm(false);
+  const elegir = async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    const image = await reducirFoto(f);
+    if (image) { setForm((p) => ({ ...p, image })); setAviso(""); } else setAviso(t("No se pudo abrir esa imagen."));
   };
-
-  const handleDelete = (id) => {
-    persist(ideas.filter((i) => i.id !== id));
-    if (lightbox?.id === id) setLightbox(null);
-  };
-
-  const startEdit = (idea) => {
-    setEditingId(idea.id);
-    setEditText(idea.note);
-  };
-
-  const saveEdit = (id) => {
-    persist(ideas.map((i) => i.id === id ? { ...i, note: editText } : i));
-    setEditingId(null);
+  const cerrar = () => { setForm(null); setTimeout(() => nueva.current?.focus()); };
+  const enviar = (e) => {
+    e.preventDefault();
+    const note = form.note.trim();
+    if (!note && !form.image) { setAviso(t("Para guardar, escribe una idea o elige una foto.")); return; }
+    const datos = { note, tag: form.tag, image: form.image };
+    const ok = guardar(form.id ? ideas.map((x) => (x.id === form.id ? { ...x, ...datos } : x)) : [{ id: Date.now(), date: new Date().toISOString(), ...datos }, ...ideas]);
+    if (ok) cerrar();
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" /> Tablero de Inspiración
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Guarda ideas y fotos de prendas que quieres reciclar más adelante.
-          </p>
-        </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium transition-colors"
-        >
-          <Plus className="h-4 w-4" /> Nueva idea
-        </button>
+      <div className="space-y-3">
+        <h1 className="font-heading text-2xl font-bold">{t("Tablero de ideas")}</h1>
+        <p>{t("Guarda ideas y fotos de prendas que quieres reciclar más adelante.")}</p>
+        {!form && <button ref={nueva} type="button" className="btn primario" onClick={() => { setAviso(""); setForm({ note: "", tag: "", image: null }); }}><Plus className="h-5 w-5" aria-hidden="true" /> {t("Nueva idea")}</button>}
       </div>
 
-      {/* Add form */}
-      {showForm && (
-        <div className="bg-card rounded-2xl p-5 border border-border shadow-sm space-y-4">
-          <p className="font-semibold text-foreground text-sm">Agregar nueva idea</p>
-
-          {/* Image picker */}
-          <div
-            onClick={() => inputRef.current?.click()}
-            className={`relative rounded-xl border-2 border-dashed cursor-pointer transition-colors flex items-center justify-center overflow-hidden
-              ${formImage ? "border-transparent h-40" : "border-border h-28 hover:border-primary"}`}
-          >
-            {formImage ? (
-              <>
-                <img src={formImage} alt="Vista previa" className="w-full h-full object-cover rounded-xl" />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setFormImage(null); }}
-                  className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </>
-            ) : (
-              <span className="text-sm text-muted-foreground">📷 Toca para agregar una foto (opcional)</span>
-            )}
-          </div>
-          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
-
-          {/* Note */}
-          <textarea
-            value={formNote}
-            onChange={(e) => setFormNote(e.target.value)}
-            placeholder="Escribe tu idea, ej: 'Convertir este jean en bolso'…"
-            rows={3}
-            className="w-full text-sm rounded-xl border border-input bg-background p-3 text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
-          />
-
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2">
-            {TAGS.map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setFormTag(formTag === tag ? "" : tag)}
-                className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                  formTag === tag
-                    ? "bg-primary border-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:border-primary"
-                }`}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={handleAdd}
-              disabled={!formNote.trim() && !formImage}
-              className="flex-1 py-2 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-40 text-primary-foreground text-sm font-medium transition-colors"
-            >
-              Guardar idea
-            </button>
-            <button
-              onClick={() => { setShowForm(false); setFormNote(""); setFormTag(""); setFormImage(null); }}
-              className="px-4 py-2 rounded-xl bg-muted/50 text-muted-foreground text-sm hover:bg-muted transition-colors"
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {ideas.length === 0 && !showForm && (
-        <div className="text-center py-16 space-y-3">
-          <span className="text-5xl">✨</span>
-          <p className="text-muted-foreground text-sm">Aún no tienes ideas guardadas.</p>
-          <p className="text-xs text-muted-foreground">Toca "Nueva idea" para empezar tu tablero.</p>
-        </div>
-      )}
-
-      {/* Ideas grid */}
-      {ideas.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {ideas.map((idea) => (
-            <div
-              key={idea.id}
-              className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col"
-            >
-              {/* Image */}
-              {idea.image && (
-                <div
-                  className="relative group cursor-pointer aspect-video"
-                  onClick={() => setLightbox(idea)}
-                >
-                  <img src={idea.image} alt="Inspiración" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <ZoomIn className="h-5 w-5 text-white drop-shadow" />
-                  </div>
-                </div>
-              )}
-
-              <div className="p-3 flex-1 flex flex-col gap-2">
-                {idea.tag && (
-                  <span className="self-start text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary font-medium">
-                    {idea.tag}
-                  </span>
-                )}
-
-                {/* Note — editable inline */}
-                {editingId === idea.id ? (
-                  <div className="flex gap-1">
-                    <input
-                      autoFocus
-                      value={editText}
-                      onChange={(e) => setEditText(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && saveEdit(idea.id)}
-                      className="flex-1 text-xs rounded-lg border border-input bg-background px-2 py-1 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                    />
-                    <button onClick={() => saveEdit(idea.id)} className="text-primary">
-                      <Check className="h-4 w-4" />
-                    </button>
-                  </div>
-                ) : (
-                  idea.note && (
-                    <p className="text-xs text-foreground/80 leading-relaxed flex-1">{idea.note}</p>
-                  )
-                )}
-
-                <div className="flex items-center justify-between mt-auto pt-1">
-                  <span className="text-xs text-muted-foreground">{idea.date}</span>
-                  <div className="flex gap-2">
-                    <button onClick={() => startEdit(idea)} className="text-muted-foreground hover:text-primary transition-colors">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => handleDelete(idea.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+      {form && (
+        <form onSubmit={enviar} className="tarjeta space-y-4">
+          <h2 className="font-semibold text-lg">{t(form.id ? "Editar" : "Nueva idea")}</h2>
+          <label className="block font-medium">{t("Tu idea")}
+            <textarea autoFocus rows={3} value={form.note} placeholder={t("Ejemplo: convertir este jean en bolso")} onChange={(e) => setForm({ ...form, note: e.target.value })} className="campo mt-1" />
+          </label>
+          <div role="group" aria-label={t("Foto (opcional)")} className="space-y-2">
+            <p className="font-medium">{t("Foto (opcional)")}</p>
+            {form.image && <img src={form.image} alt={t("Foto elegida")} className="max-h-48 rounded-xl" />}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn" onClick={() => input.current?.click()}>{t("Elegir foto")}</button>
+              {form.image && <button type="button" className="btn" onClick={() => setForm({ ...form, image: null })}>{t("Quitar foto")}</button>}
             </div>
-          ))}
-        </div>
+            <input ref={input} type="file" accept="image/*" className="hidden" aria-label={t("Elegir foto")} onChange={elegir} />
+          </div>
+          <div role="group" aria-label={t("Etiqueta (opcional)")} className="space-y-2">
+            <p className="font-medium">{t("Etiqueta (opcional)")}</p>
+            <div className="flex flex-wrap gap-2">
+              {TAGS.map((x) => <button key={x} type="button" className="btn" aria-pressed={form.tag === x} onClick={() => setForm({ ...form, tag: form.tag === x ? "" : x })}>{t(x)}</button>)}
+            </div>
+          </div>
+          <p role="alert">{aviso}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="btn primario">{t("Guardar idea")}</button>
+            <button type="button" className="btn" onClick={() => { setAviso(""); cerrar(); }}>{t("Cancelar")}</button>
+          </div>
+        </form>
       )}
 
-      {/* Lightbox */}
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-          onClick={() => setLightbox(null)}
-        >
-          <div className="relative max-w-sm w-full space-y-3" onClick={(e) => e.stopPropagation()}>
-            <img src={lightbox.image} alt="Inspiración" className="w-full rounded-2xl object-contain max-h-[70vh]" />
-            {lightbox.note && <p className="text-white text-sm text-center px-2">{lightbox.note}</p>}
-            <button
-              onClick={() => setLightbox(null)}
-              className="w-full py-2 rounded-xl bg-foreground/20 hover:bg-foreground/30 text-white text-sm font-medium transition-colors"
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      )}
+      {ideas.length === 0 && !form && <p>{t("Aún no tienes ideas guardadas. Pulsa «Nueva idea» para empezar.")}</p>}
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {ideas.map((x) => {
+          const n = x.note || t("sin texto");
+          return (
+            <li key={x.id} className="tarjeta space-y-2">
+              {x.image && <button type="button" className="block w-full rounded-xl overflow-hidden border-2 border-border hover:border-primary" aria-label={`${t("Ver foto en grande")}: ${n}`} onClick={() => setGrande(x)}><img src={x.image} alt="" className="w-full aspect-video object-cover" /></button>}
+              {x.note && <p className="whitespace-pre-wrap">{x.note}</p>}
+              {x.tag && <p><strong>{t("Etiqueta")}:</strong> {t(x.tag)}</p>}
+              <p className="text-muted-foreground">{fecha(x.date)}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn" aria-label={`${t("Editar")}: ${n}`} onClick={() => { setAviso(""); setForm({ id: x.id, note: x.note, tag: x.tag, image: x.image }); window.scrollTo(0, 0); }}>{t("Editar")}</button>
+                <Borrar nombre={`${t("Borrar")}: ${n}`} onConfirm={() => guardar(ideas.filter((i) => i.id !== x.id))} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {grande && <Ventana titulo={grande.note || t("Tu idea")} onClose={() => setGrande(null)}><img src={grande.image} alt={t("Foto de la idea: {x}", { x: grande.note || t("sin texto") })} className="w-full rounded-xl object-contain max-h-[70vh]" /></Ventana>}
     </div>
   );
 }
