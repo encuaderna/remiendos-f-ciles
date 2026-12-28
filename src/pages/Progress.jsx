@@ -188,7 +188,7 @@ export default function Progress() {
         <button
           onClick={exportPDF}
           className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-sm font-medium text-foreground hover:bg-accent transition-colors shadow-sm"
-          title="Exportar a PDF"
+          aria-label="Exportar PDF"
         >
           <Download className="h-4 w-4 text-primary" />
           <span className="hidden sm:inline">Exportar PDF</span>
@@ -298,8 +298,8 @@ export default function Progress() {
         {displayGuides.length === 0 && activeTab === "favoritas" && (
           <div className="text-center py-10 space-y-2">
             <Heart className="h-8 w-8 text-zinc-300 dark:text-zinc-600 mx-auto" />
-            <p className="text-sm text-zinc-400">Aún no tienes guías favoritas.</p>
-            <p className="text-xs text-zinc-400">Toca el ❤️ en cualquier guía para agregarla.</p>
+            <p className="text-sm text-muted-foreground">Aún no tienes guías favoritas.</p>
+            <p className="text-xs text-muted-foreground">Toca el ❤️ en cualquier guía para agregarla.</p>
           </div>
         )}
         {displayGuides.map((guide) => {
@@ -340,8 +340,8 @@ export default function Progress() {
                     <h3 className={`font-medium text-sm ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       {guide.title}
                     </h3>
-                    <Link to={`/guias/${guide.id}`} className="text-amber-600 dark:text-amber-400 hover:underline ml-2 flex-shrink-0">
-                      <ChevronRight className="h-4 w-4" />
+                    <Link to={`/guias/${guide.id}`} aria-label={`Abrir guía: ${guide.title}`} className="text-primary hover:underline ml-2 flex-shrink-0 min-w-[44px] min-h-[44px] inline-flex items-center justify-center">
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </div>
 

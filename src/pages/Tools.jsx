@@ -42,7 +42,7 @@ export default function Tools() {
             <div className="flex items-start gap-3">
               <span className="text-2xl mt-0.5">{tool.icon}</span>
               <div>
-                <h3 className="font-semibold text-foreground">{tool.name}</h3>
+                <h2 className="font-semibold text-foreground">{tool.name}</h2>
                 <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">{tool.description}</p>
               </div>
             </div>
@@ -62,7 +62,7 @@ export default function Tools() {
               <div className="flex items-start gap-3">
                 <span className="text-xl mt-0.5">{tip.icon}</span>
                 <div>
-                  <h3 className="font-semibold text-foreground text-sm">{tip.title}</h3>
+                  <h2 className="font-semibold text-foreground text-sm">{tip.title}</h2>
                   <p className="text-sm text-foreground/80 mt-0.5 leading-relaxed">{tip.tip}</p>
                 </div>
               </div>

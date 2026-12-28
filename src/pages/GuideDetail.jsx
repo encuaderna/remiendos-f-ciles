@@ -39,7 +39,7 @@ export default function GuideDetail() {
   if (!guide) {
     return (
       <div className="text-center py-16 space-y-4">
-        <p className="text-zinc-500 dark:text-zinc-400">Guía no encontrada</p>
+        <p className="text-muted-foreground">Guía no encontrada</p>
         <Link to="/guias" className="text-amber-700 dark:text-amber-400 underline">Volver a guías</Link>
       </div>
     );
@@ -96,7 +96,7 @@ export default function GuideDetail() {
 
       {/* Top nav */}
       <div className="flex items-center justify-between">
-        <Link to="/guias" className="inline-flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+        <Link to="/guias" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-zinc-700 dark:hover:text-zinc-200">
           <ArrowLeft className="h-4 w-4" /> Volver a guías
         </Link>
 
@@ -114,7 +114,7 @@ export default function GuideDetail() {
           <div className="relative">
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
             >
               <Share2 className="h-4 w-4" /> Compartir
             </button>
@@ -155,7 +155,7 @@ export default function GuideDetail() {
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${levelColors[guide.level]}`}>
             {LEVELS[guide.level].emoji} {LEVELS[guide.level].label}
           </span>
-          <span className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Clock className="h-3.5 w-3.5" /> {guide.time}
           </span>
           <DifficultyStars difficulty={guide.difficulty} />

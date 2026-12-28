@@ -23,7 +23,7 @@ export default function Recycling() {
             className="bg-card rounded-2xl p-5 border border-border shadow-sm"
           >
             <div className="flex items-center gap-2 mb-2">
-              <h3 className="font-semibold text-foreground">{idea.title}</h3>
+              <h2 className="font-semibold text-foreground">{idea.title}</h2>
               <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${difficultyColors[idea.difficulty]}`}>
                 {idea.difficulty}
               </span>

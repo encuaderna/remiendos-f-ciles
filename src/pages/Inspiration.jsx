@@ -179,7 +179,7 @@ export default function Inspiration() {
         <div className="text-center py-16 space-y-3">
           <span className="text-5xl">✨</span>
           <p className="text-muted-foreground text-sm">Aún no tienes ideas guardadas.</p>
-          <p className="text-xs text-muted-foreground/70">Toca "Nueva idea" para empezar tu tablero.</p>
+          <p className="text-xs text-muted-foreground">Toca "Nueva idea" para empezar tu tablero.</p>
         </div>
       )}
 

@@ -32,7 +32,7 @@ export default function BottomNav() {
                 <span className="absolute inset-x-2 top-1 bottom-1 rounded-xl bg-primary/10" />
               )}
               <Icon className={`relative h-5 w-5 transition-transform ${active ? "scale-110" : ""}`} />
-              <span className={`relative text-[10px] leading-tight font-medium ${active ? "font-semibold" : ""}`}>
+              <span className={`relative text-xs leading-tight font-medium ${active ? "font-semibold" : ""}`}>
                 {label}
               </span>
             </Link>

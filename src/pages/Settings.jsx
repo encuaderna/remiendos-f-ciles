@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import AjustesLectura from "@/components/AjustesLectura";
 import { Trash2, Moon, Sun, Monitor, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocalStorage } from "@/lib/useLocalStorage";
@@ -60,6 +61,12 @@ export default function Settings() {
             );
           })}
         </div>
+      </div>
+
+      {/* Lectura */}
+      <div className="bg-card rounded-2xl p-5 border border-border shadow-sm space-y-3">
+        <h2 className="font-semibold text-foreground">Lectura y vista</h2>
+        <AjustesLectura />
       </div>
 
       {/* Account / Data deletion */}

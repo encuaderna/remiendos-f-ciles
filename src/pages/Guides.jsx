@@ -108,7 +108,7 @@ export default function Guides() {
                           to={`/guias/${gid}`}
                           className="flex items-center gap-2 text-xs text-foreground/80 hover:text-primary transition-colors"
                         >
-                          <span className={`w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ${completed.includes(gid) ? "bg-primary" : "bg-muted-foreground/40"}`}>
+                          <span className={`w-4 h-4 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${completed.includes(gid) ? "bg-primary" : "bg-muted-foreground/40"}`}>
                             {completed.includes(gid) ? "✓" : idx + 1}
                           </span>
                           {g.title}

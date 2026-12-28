@@ -110,7 +110,7 @@ export default function PhotoGallery({ guideId }) {
       {photos.length === 0 ? (
         <button
           onClick={() => inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-xl py-8 flex flex-col items-center gap-2 text-zinc-400 hover:border-amber-400 hover:text-amber-500 transition-colors"
+          className="w-full border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-xl py-8 flex flex-col items-center gap-2 text-zinc-600 dark:text-zinc-300 hover:border-amber-400 hover:text-amber-500 transition-colors"
         >
           <Camera className="h-8 w-8" />
           <span className="text-sm">Toca para subir fotos del antes y después</span>
